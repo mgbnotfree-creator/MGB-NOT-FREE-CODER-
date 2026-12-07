@@ -79,15 +79,15 @@ MGB_START_IMAGES_LIST = [
 
 class Config:
     def __init__(self):
-        # Telegram API
-        self.API_ID: int = int(getenv("API_ID", "29308061"))
-        self.API_HASH: str = getenv("API_HASH", "462de3dfc98fd938ef9c6ee31a72d099")
+        # Telegram API (केवल Environment Variables से)
+        self.API_ID: int = int(getenv("API_ID", "0"))
+        self.API_HASH: str = getenv("API_HASH", "")
         self.BOT_TOKEN: str = getenv("BOT_TOKEN", "")
         self.LOGGER_ID: int = int(getenv("LOGGER_ID", "0"))
         self.OWNER_ID: int = int(getenv("OWNER_ID", "0"))
 
-        # Database
-        self.MONGO_URL: str = getenv("MONGO_DB_URI", "mongodb+srv://Elevenyts:Elevenyts@cluster0.vuyc1u2.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0")
+        # Database (केवल Environment Variables से)
+        self.MONGO_URL: str = getenv("MONGO_DB_URI", "")
 
         # Limits
         self.DURATION_LIMIT: int = int(getenv("DURATION_LIMIT", "300")) * 60
@@ -128,7 +128,6 @@ class Config:
         env_start_imgs = getenv("START_IMG", "").split()
         self.START_IMG_LIST: List[str] = env_start_imgs if env_start_imgs else MGB_START_IMAGES_LIST
 
-        # graph.org की जगह वर्किंग ibb.co इमेज डिफ़ॉल्ट रखी गई है
         fallback_img = "https://i.ibb.co/8nyBbj1G/uploaded-image.jpg"
         self.DEFAULT_THUMB: str = getenv("DEFAULT_THUMB", fallback_img)
         self.PING_IMG: str = getenv("PING_IMG", fallback_img)
@@ -194,4 +193,3 @@ class Config:
 
 
 config = Config()
-        
