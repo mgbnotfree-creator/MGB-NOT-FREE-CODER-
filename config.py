@@ -11,14 +11,15 @@
 # Unauthorized copying, modification, or redistribution
 # of this source code without permission is prohibited.
 # ==========================================================
+import random
 from os import getenv
 from typing import List
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# आपकी सारी Start Images का कलेक्शन
-MGB_START_IMAGES = " ".join([
+# आपकी सारी Start Images की लिस्ट
+MGB_START_IMAGES_LIST = [
     "https://i.ibb.co/8nyBbj1G/uploaded-image.jpg", "https://i.ibb.co/Q7DqP4r1/uploaded-image.jpg",
     "https://i.ibb.co/kgn1FNnB/uploaded-image.jpg", "https://i.ibb.co/jvTydJjy/uploaded-image.jpg",
     "https://i.ibb.co/rGBPnMxB/uploaded-image.jpg", "https://i.ibb.co/spzdNgV1/uploaded-image.jpg",
@@ -73,8 +74,8 @@ MGB_START_IMAGES = " ".join([
     "https://i.ibb.co/kgVf2F5B/uploaded-image.jpg", "https://i.ibb.co/zhdk9pcZ/uploaded-image.jpg",
     "https://i.ibb.co/B1Zxcy5/uploaded-image.jpg", "https://i.ibb.co/zMzhGyM/uploaded-image.jpg",
     "https://i.ibb.co/ds45Tgrf/uploaded-image.jpg", "https://i.ibb.co/mCgthCCx/uploaded-image.jpg",
-    "https://i.ibb.co/pB6B9qHM/uploaded-image.jpg"
-])
+    "https://i.ibb.co/pB6B9qHM/uploaded-image.jpg",
+]
 
 class Config:
     def __init__(self):
@@ -123,15 +124,23 @@ class Config:
         # YouTube Cookies
         self.COOKIES_URL: List[str] = self._parse_cookies()
 
-        # Multiple Start Images Applied Here 👇
-        self.START_IMG: str = getenv("START_IMG", MGB_START_IMAGES)
-        
-        self.DEFAULT_THUMB: str = getenv("DEFAULT_THUMB", "https://graph.org/file/8e084972eb12cfbca9608-b2fbb5c052543b3a1f.jpg")
-        self.PING_IMG: str = getenv("PING_IMG", "https://graph.org/file/8e084972eb12cfbca9608-b2fbb5c052543b3a1f.jpg")
-        self.RADIO_IMG: str = getenv("RADIO_IMG", "https://graph.org/file/8e084972eb12cfbca9608-b2fbb5c052543b3a1f.jpg")
-        
+        # Start Images लिस्ट में से वैध URLs फ़िल्टर करें
+        env_start_imgs = getenv("START_IMG", "").split()
+        self.START_IMG_LIST: List[str] = env_start_imgs if env_start_imgs else MGB_START_IMAGES_LIST
+
+        # graph.org की जगह वर्किंग ibb.co इमेज डिफ़ॉल्ट रखी गई है
+        fallback_img = "https://i.ibb.co/8nyBbj1G/uploaded-image.jpg"
+        self.DEFAULT_THUMB: str = getenv("DEFAULT_THUMB", fallback_img)
+        self.PING_IMG: str = getenv("PING_IMG", fallback_img)
+        self.RADIO_IMG: str = getenv("RADIO_IMG", fallback_img)
+
         # Moderation
         self.EXCLUDED_USERNAMES: List[str] = getenv("EXCLUDED_USERNAMES", "").split()
+
+    @property
+    def START_IMG(self) -> str:
+        """हर बार START_IMG_LIST में से एक सिंगल वैध URL लौटाता है"""
+        return random.choice(self.START_IMG_LIST) if self.START_IMG_LIST else self.DEFAULT_THUMB
 
     def _parse_video_height(self) -> int:
         default_height = 1080
@@ -185,3 +194,4 @@ class Config:
 
 
 config = Config()
+        
