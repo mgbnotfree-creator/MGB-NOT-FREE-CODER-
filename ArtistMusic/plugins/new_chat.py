@@ -13,6 +13,8 @@
 # Unauthorized copying, modification, or redistribution
 # of this source code without permission is prohibited.
 # ==========================================================
+import html
+import random
 from pyrogram import filters, types
 from pyrogram.errors import ChatAdminRequired, ChannelPrivate
 
@@ -20,17 +22,52 @@ from ArtistMusic import app, config
 from ArtistMusic.helpers import utils
 
 
+def _get_valid_image() -> str:
+    """config.START_IMG से हमेशा एक सिंगल वैध URL निकालता है"""
+    raw = str(getattr(config, "START_IMG", "") or "").strip()
+    urls = [u for u in raw.split() if u.startswith(("http://", "https://"))]
+    if urls:
+        return random.choice(urls)
+    return "https://i.ibb.co/8nyBbj1G/uploaded-image.jpg"
+
+
+async def _send_log_notification(text: str, label: str) -> None:
+    """पहले फोटो के साथ नोटिफिकेशन भेजता है; फेल होने पर टेक्स्ट फ़ॉलबैक भेजता है"""
+    media_url = _get_valid_image()
+    try:
+        await utils.send_media(
+            chat_id=config.LOGGER_ID,
+            media=media_url,
+            caption=text,
+        )
+        return
+    except Exception as e:
+        print(f"Failed to send {label} media notification ({media_url}): {e}")
+
+    # फ़ॉलबैक: यदि मीडिया URL फेल हो जाए तो बिना फोटो के टेक्स्ट भेजें
+    try:
+        await app.send_message(
+            chat_id=config.LOGGER_ID,
+            text=text,
+            disable_web_page_preview=True,
+        )
+    except Exception as fallback_err:
+        print(f"Failed to send {label} text fallback: {fallback_err}")
+
+
 # ==========================================
 # 🟢 BOT ADDED IN GROUP
 # ==========================================
 @app.on_message(filters.new_chat_members & filters.group)
 async def new_chat_member(_, message: types.Message):
+    if not message.new_chat_members:
+        return
 
     for member in message.new_chat_members:
         if member.id == app.id:
             chat = message.chat
 
-            chat_name = chat.title
+            chat_name = html.escape(chat.title or "ᴜɴᴋɴᴏᴡɴ")
             chat_id = chat.id
             chat_username = f"@{chat.username}" if chat.username else "ᴘʀɪᴠᴀᴛᴇ ɢʀᴏᴜᴘ"
 
@@ -57,7 +94,7 @@ async def new_chat_member(_, message: types.Message):
             except Exception:
                 chat_link = "❌ ᴜɴᴀʙʟᴇ ᴛᴏ ɢᴇᴛ ʟɪɴᴋ"
 
-            text = f"""<blockquote>🟢 <b>˹˹𝐄𝐥𝐞𝐯𝐞𝐧𝐲𝐭𝐬 ꭙ ᴍᴜꜱɪᴄ˼ ᴀᴅᴅᴇᴅ ɪɴ ᴀ ɴᴇᴡ ɢʀᴏᴜᴘ</b></blockquote>
+            text = f"""<blockquote>🟢 <b>˹𝐄𝐥𝐞𝐯𝐞𝐧𝐲𝐭𝐬 ꭙ ᴍᴜꜱɪᴄ˼ ᴀᴅᴅᴇᴅ ɪɴ ᴀ ɴᴇᴡ ɢʀᴏᴜᴘ</b></blockquote>
 
 <blockquote>
 🔖 <b>ᴄʜᴀᴛ ɴᴀᴍᴇ:</b> {chat_name}
@@ -68,16 +105,7 @@ async def new_chat_member(_, message: types.Message):
 🤵 <b>ᴀᴅᴅᴇᴅ ʙʏ:</b> {added_by_name}
 </blockquote>
 """
-
-            try:
-                await utils.send_media(
-                    chat_id=config.LOGGER_ID,
-                    media=config.START_IMG,
-                    caption=text
-                )
-            except Exception as e:
-                print(f"Failed to send new chat notification: {e}")
-
+            await _send_log_notification(text, "new chat")
             break
 
 
@@ -86,11 +114,13 @@ async def new_chat_member(_, message: types.Message):
 # ==========================================
 @app.on_message(filters.left_chat_member & filters.group)
 async def left_chat_member(_, message: types.Message):
+    if not message.left_chat_member:
+        return
 
     if message.left_chat_member.id == app.id:
         chat = message.chat
 
-        chat_name = chat.title
+        chat_name = html.escape(chat.title or "ᴜɴᴋɴᴏᴡɴ")
         chat_id = chat.id
         chat_username = f"@{chat.username}" if chat.username else "ᴘʀɪᴠᴀᴛᴇ ɢʀᴏᴜᴘ"
 
@@ -107,7 +137,7 @@ async def left_chat_member(_, message: types.Message):
                     chat_link = await app.export_chat_invite_link(chat_id)
                 else:
                     chat_link = "❌ ɴᴏ ɪɴᴠɪᴛᴇ ᴘᴇʀᴍɪssɪᴏɴ"
-        except:
+        except Exception:
             chat_link = "❌ ᴜɴᴀʙʟᴇ ᴛᴏ ɢᴇᴛ ʟɪɴᴋ"
 
         text = f"""<blockquote>🔴 <b>˹𝐄𝐥𝐞𝐯𝐞𝐧𝐲𝐭𝐬 ꭙ ᴍᴜꜱɪᴄ˼ ʀᴇᴍᴏᴠᴇᴅ ꜰʀᴏᴍ ᴀ ɢʀᴏᴜᴘ</b></blockquote>
@@ -120,15 +150,7 @@ async def left_chat_member(_, message: types.Message):
 🚫 <b>ʀᴇᴍᴏᴠᴇᴅ ʙʏ:</b> {removed_by_name}
 </blockquote>
 """
-
-        try:
-            await utils.send_media(
-                chat_id=config.LOGGER_ID,
-                media=config.START_IMG,
-                caption=text
-            )
-        except Exception as e:
-            print(f"Failed to send left chat notification: {e}")
+        await _send_log_notification(text, "left chat")
 
 
 # ==========================================
@@ -136,9 +158,7 @@ async def left_chat_member(_, message: types.Message):
 # ==========================================
 @app.on_message(filters.command("link") & filters.private)
 async def get_group_link(_, message: types.Message):
-
-    # OWNER CHECK
-    if message.from_user.id != config.OWNER_ID:
+    if not message.from_user or message.from_user.id != config.OWNER_ID:
         return await message.reply_text("❌ You are not authorized.")
 
     if len(message.command) < 2:
@@ -146,7 +166,7 @@ async def get_group_link(_, message: types.Message):
 
     try:
         chat_id = int(message.command[1])
-    except:
+    except ValueError:
         return await message.reply_text("❌ Invalid group ID")
 
     try:
@@ -164,7 +184,7 @@ async def get_group_link(_, message: types.Message):
 
         await message.reply_text(
             f"🔗 <b>Group Link:</b>\n{link}",
-            disable_web_page_preview=True
+            disable_web_page_preview=True,
         )
 
     except ChannelPrivate:
@@ -175,3 +195,4 @@ async def get_group_link(_, message: types.Message):
 
     except Exception as e:
         await message.reply_text(f"❌ Error:\n{e}")
+            
